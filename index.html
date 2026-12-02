@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C0F14">
+<title>Bilgi Akışı</title>
+<style>
+:root{--bg:#0C0F14;--sf:#161B24;--sf2:#1F2632;--tx:#EEF0F4;--mt:#8A94A6;--ac:#FFB547;--rd:#FF5C5C;--gn:#4ADE9A;
+--font:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--font);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;background:#000}
+#top{position:absolute;z-index:20;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 24px;background:linear-gradient(#000c,#0000);display:flex;gap:8px;align-items:center}
+#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:99px;background:#ffffff1f;font-size:13px;font-weight:600;backdrop-filter:blur(8px)}
+.chip[aria-pressed=true]{background:var(--ac);color:#1a1200}
+#upBtn{flex:none;width:38px;height:38px;border-radius:50%;background:var(--ac);color:#1a1200;font-size:22px;font-weight:700}
+#feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed::-webkit-scrollbar{display:none}
+.card{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000}
+.card video{width:100%;height:100%;object-fit:cover;background:#000}
+.shade{position:absolute;inset:auto 0 0 0;height:50%;background:linear-gradient(#0000,#000d);pointer-events:none}
+.info{position:absolute;left:14px;right:84px;bottom:calc(env(safe-area-inset-bottom) + 20px);pointer-events:none}
+.info .cat{display:inline-block;font-size:12px;font-weight:700;color:#1a1200;background:var(--ac);padding:3px 9px;border-radius:6px;margin-bottom:8px}
+.info h2{font-size:18px;line-height:1.25;margin-bottom:5px}
+.info p{font-size:14px;color:#d5d9e2;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.side{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px;align-items:center}
+.act{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600}
+.act i{font-style:normal;width:48px;height:48px;border-radius:50%;background:#ffffff26;backdrop-filter:blur(8px);display:grid;place-items:center;font-size:21px}
+.act.coach i{background:var(--ac);color:#1a1200;width:54px;height:54px;font-size:24px}
+.act.on i{background:var(--rd)}
+.nav{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:10px}
+.nav button{width:40px;height:40px;border-radius:50%;background:#ffffff26;backdrop-filter:blur(8px);font-size:18px}
+.pp{position:absolute;inset:80px 80px 140px 0;display:grid;place-items:center;font-size:64px;opacity:0;pointer-events:none;transition:opacity .2s}
+.pp.show{opacity:.8}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff30}
+.bar b{display:block;height:100%;width:0;background:var(--ac)}
+/* paneller */
+.sheet{position:absolute;z-index:40;left:0;right:0;bottom:0;max-height:78%;height:78%;background:var(--sf);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .28s ease;box-shadow:0 -10px 40px #000a}
+.sheet.open{transform:none}
+.sh-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--sf2)}
+.sh-head h3{font-size:16px}.sh-head small{display:block;color:var(--mt);font-size:12px;margin-top:2px;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:34px;height:34px;border-radius:50%;background:var(--sf2);font-size:16px}
+.sh-body{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.sh-foot{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--sf2);display:flex;gap:8px}
+.sh-foot input,.field,textarea.field,select.field{flex:1;background:var(--sf2);border:1px solid transparent;color:var(--tx);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;width:100%}
+.send{flex:none;padding:0 16px;border-radius:12px;background:var(--ac);color:#1a1200;font-weight:700}
+.send:disabled{opacity:.5}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{padding:9px 13px;border-radius:12px;background:var(--sf2);font-size:14px;font-weight:600;border:1px solid #ffffff14}
+.msg{padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap;max-width:92%}
+.msg.me{align-self:flex-end;background:var(--ac);color:#1a1200}
+.msg.ai{align-self:flex-start;background:var(--sf2)}
+.msg.err{background:#3a1717;color:#ffb3b3;align-self:stretch}
+.cm{background:var(--sf2);padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
+.cm b{display:block;font-size:12px;color:var(--mt);margin-bottom:2px}
+.warn{background:#3a1717;border:1px solid var(--rd);color:#ffc2c2;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.4}
+.warn:empty{display:none}
+.empty{color:var(--mt);text-align:center;padding:24px 0;font-size:14px}
+.modal{position:absolute;inset:0;z-index:60;background:#000b;display:none;align-items:flex-end}
+.modal.open{display:flex}
+.modal .sheet{position:relative;transform:none;height:auto;max-height:92%;width:100%}
+label{font-size:13px;color:var(--mt);display:block;margin-bottom:5px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mt);margin-right:4px;animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.2;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="chips" role="group" aria-label="Kategoriler"></div>
+    <button id="upBtn" aria-label="Eğitici video yükle">+</button>
+  </div>
+  <div id="feed"></div>
+  <div class="nav"><button id="prev" aria-label="Önceki video">▲</button><button id="next" aria-label="Sonraki video">▼</button></div>
+
+  <section class="sheet" id="coach" aria-label="Bilgi Koçu">
+    <div class="sh-head"><div><h3>Bilgi Koçu</h3><small id="coachSub"></small></div><button class="x" data-close="coach" aria-label="Kapat">✕</button></div>
+    <div class="sh-body" id="coachBody"></div>
+    <div class="sh-foot"><input id="coachIn" placeholder="Bu video hakkında sor…" maxlength="400"><button class="send" id="coachSend">Sor</button></div>
+  </section>
+
+  <section class="sheet" id="comments" aria-label="Yorumlar">
+    <div class="sh-head"><div><h3>Yorumlar</h3><small>Yalnızca konuyla ilgili, saygılı yorumlar</small></div><button class="x" data-close="comments" aria-label="Kapat">✕</button></div>
+    <div class="sh-body" id="cmBody"></div>
+    <div class="sh-body" style="flex:none;padding-bottom:0;padding-top:0"><div class="warn" id="cmWarn" role="alert"></div></div>
+    <div class="sh-foot"><input id="cmIn" placeholder="Yorum yaz…" maxlength="300"><button class="send" id="cmSend">Gönder</button></div>
+  </section>
+
+  <div class="modal" id="upModal">
+    <section class="sheet" aria-label="Video yükle">
+      <div class="sh-head"><h3>Eğitici video yükle</h3><button class="x" data-close="upModal" aria-label="Kapat">✕</button></div>
+      <div class="sh-body">
+        <div><label for="upFile">Video dosyası (MP4)</label><input class="field" type="file" id="upFile" accept="video/*"></div>
+        <div><label for="upUrl">veya video bağlantısı (.mp4)</label><input class="field" id="upUrl" placeholder="https://…/video.mp4"></div>
+        <div><label for="upCat">Kategori</label><select class="field" id="upCat"></select></div>
+        <div><label for="upTitle">Başlık</label><input class="field" id="upTitle" maxlength="80"></div>
+        <div><label for="upDesc">Ne öğretiyor?</label><textarea class="field" id="upDesc" rows="3" maxlength="300"></textarea></div>
+        <div class="warn" id="upWarn" role="alert"></div>
+        <button class="send" id="upGo" style="padding:13px">Denetle ve yayınla</button>
+        <p class="empty" style="padding:0">Yüklemeler bu sürümde yalnızca bu tarayıcı oturumunda görünür.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const CATS=["Bilim","Yazılım","Tarih","Finans","Dil Öğrenimi"];
+const S="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
+// Örnek videolar yer tutucudur: kendi eğitici videolarınızın bağlantılarıyla değiştirin.
+let VIDEOS=[
+ {id:1,cat:"Bilim",title:"Işık neden hızlıdır?",desc:"Işığın boşlukta saniyede yaklaşık 300.000 km hızla yayılmasının ardındaki fizik.",src:S+"ForBiggerBlazes.mp4"},
+ {id:2,cat:"Yazılım",title:"Değişken (variable) nedir?",desc:"Programlamada verileri isimlendirip saklamanın temel mantığı.",src:S+"ForBiggerEscapes.mp4"},
+ {id:3,cat:"Tarih",title:"Matbaa dünyayı nasıl değiştirdi?",desc:"Gutenberg'in matbaasının bilginin yayılmasına etkisi.",src:S+"ForBiggerFun.mp4"},
+ {id:4,cat:"Finans",title:"Bileşik faiz nedir?",desc:"Faizin faizi: küçük birikimler zamanla nasıl büyür?",src:S+"ForBiggerJoyrides.mp4"},
+ {id:5,cat:"Dil Öğrenimi",title:"İngilizce: Present Perfect",desc:"'I have seen' gibi yapıların ne zaman kullanıldığı.",src:S+"ForBiggerMeltdowns.mp4"},
+ {id:6,cat:"Bilim",title:"Mevsimler neden oluşur?",desc:"Dünya'nın eksen eğikliğinin mevsimlere etkisi.",src:S+"SubaruOutbackOnStreetAndDirt.mp4"}
+];
+const COMMENTS={};let filter="Tümü",cur=null,muted=true,nextId=100;
+const $=id=>document.getElementById(id);
+const feed=$("feed");
+
+/* ---------- Katman 1: anında kelime taraması ---------- */
+const BAD=["amk","aq","orospu","piç","pic","siktir","sik","yarrak","yarak","göt","got","ibne","puşt","pust","salak","aptal","gerizekalı","gerizekali","mal","dangalak","şerefsiz","serefsiz","kahpe","bok","fuck","shit","bitch","asshole","idiot","stupid","nigger","fag"];
+const norm=t=>t.toLowerCase().replace(/ı/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ç/g,"c").replace(/ö/g,"o").replace(/ü/g,"u")
+  .replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/@/g,"a").replace(/\$/g,"s");
+const BADN=BAD.map(norm);
+function quickScan(text){
+  const words=norm(text).split(/[^a-z]+/).filter(Boolean);
+  const joined=norm(text).replace(/[^a-z]/g,"");
+  for(const b of BADN){
+    if(words.includes(b))return true;
+    if(b.length>=5&&joined.includes(b))return true; // aralara boşluk/nokta konarak yapılan kaçamaklar
+  }
+  return false;
+}
+/* ---------- Katman 2: Gemini anlamsal denetim ---------- */
+async function moderate(text,kind){
+  if(text.trim().length<(kind==="comment"?8:12))return{ok:false,reason:"Metin çok kısa. Konuyla ilgili anlamlı bir şey yazın."};
+  if(quickScan(text))return{ok:false,reason:"Küfür, argo veya hakaret içeriyor. Yayınlanamaz."};
+  try{
+    const r=await fetch("/api/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,kind})});
+    const j=await r.json();
+    if(!r.ok)return{ok:false,reason:j.error||"Denetim yapılamadı, içerik yayınlanmadı."};
+    return{ok:j.ok,reason:j.reason||"İçerik eğitici bulunmadı."};
+  }catch{return{ok:false,reason:"Denetim servisine bağlanılamadı, içerik yayınlanmadı."}}
+}
+
+/* ---------- Akış ---------- */
+function buildChips(){
+  const box=$("chips");box.innerHTML="";
+  ["Tümü",...CATS].forEach(c=>{
+    const b=document.createElement("button");b.className="chip";b.textContent=c;
+    b.setAttribute("aria-pressed",c===filter);
+    b.onclick=()=>{filter=c;buildChips();render();};
+    box.appendChild(b);
+  });
+}
+function render(){
+  feed.innerHTML="";
+  const list=VIDEOS.filter(v=>filter==="Tümü"||v.cat===filter);
+  if(!list.length){feed.innerHTML='<div class="card"><p class="empty" style="padding-top:45%">Bu kategoride henüz video yok.<br>Sağ üstteki + ile ilk eğitici videoyu sen yükle.</p></div>';return}
+  list.forEach(v=>feed.appendChild(card(v)));
+  feed.scrollTop=0;observe();
+}
+function card(v){
+  const el=document.createElement("article");el.className="card";el.dataset.id=v.id;
+  const vid=document.createElement("video");
+  vid.src=v.src;vid.loop=true;vid.muted=muted;vid.playsInline=true;vid.preload="metadata";
+  const shade=document.createElement("div");shade.className="shade";
+  const pp=document.createElement("div");pp.className="pp";pp.textContent="⏸";
+  const info=document.createElement("div");info.className="info";
+  const cat=document.createElement("span");cat.className="cat";cat.textContent=v.cat;
+  const h=document.createElement("h2");h.textContent=v.title;
+  const p=document.createElement("p");p.textContent=v.desc;
+  info.append(cat,h,p);
+  const side=document.createElement("div");side.className="side";
+  side.innerHTML=`<button class="act coach" aria-label="Bilgi Koçu'na sor"><i>✦</i>Koç</button>
+   <button class="act cm" aria-label="Yorumlar"><i>💬</i><span class="cnt">${(COMMENTS[v.id]||[]).length}</span></button>
+   <button class="act mute" aria-label="Sesi aç/kapat"><i>${muted?"🔇":"🔊"}</i>Ses</button>`;
+  side.querySelector(".coach").onclick=e=>{e.stopPropagation();openCoach(v)};
+  side.querySelector(".cm").onclick=e=>{e.stopPropagation();openComments(v)};
+  side.querySelector(".mute").onclick=e=>{e.stopPropagation();muted=!muted;document.querySelectorAll("video").forEach(x=>x.muted=muted);document.querySelectorAll(".mute i").forEach(i=>i.textContent=muted?"🔇":"🔊")};
+  const bar=document.createElement("div");bar.className="bar";bar.innerHTML="<b></b>";
+  vid.ontimeupdate=()=>{bar.firstChild.style.width=(vid.currentTime/(vid.duration||1)*100)+"%"};
+  el.onclick=()=>{if(vid.paused){vid.play();pp.textContent="▶"}else{vid.pause();pp.textContent="⏸"}pp.classList.add("show");setTimeout(()=>pp.classList.remove("show"),500)};
+  el.append(vid,shade,pp,info,side,bar);return el;
+}
+let io;
+function observe(){
+  io&&io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(e=>{
+    const vid=e.target.querySelector("video");
+    if(e.isIntersecting&&e.intersectionRatio>.6){cur=VIDEOS.find(v=>v.id==e.target.dataset.id);vid.play().catch(()=>{})}
+    else{vid.pause();vid.currentTime=0}
+  }),{root:feed,threshold:[.6]});
+  feed.querySelectorAll(".card[data-id]").forEach(c=>io.observe(c));
+}
+const step=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:"smooth"});
+$("next").onclick=()=>step(1);$("prev").onclick=()=>step(-1);
+addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select"))return;if(e.key==="ArrowDown")step(1);if(e.key==="ArrowUp")step(-1)});
+
+/* ---------- Paneller ---------- */
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeP(b.dataset.close));
+function openP(id){const e=$(id);e.classList.add("open")}
+function closeP(id){$(id).classList.remove("open")}
+
+/* ---------- AI Bilgi Koçu ---------- */
+let coachVid=null;
+function addMsg(cls,text){const m=document.createElement("div");m.className="msg "+cls;m.textContent=text;$("coachBody").appendChild(m);$("coachBody").scrollTop=1e9;return m}
+function openCoach(v){
+  coachVid=v;$("coachSub").textContent=v.title;
+  const b=$("coachBody");b.innerHTML="";
+  addMsg("ai","Merhaba! Bu videoyla ilgili ne yapmak istersin?");
+  const q=document.createElement("div");q.className="quick";
+  [["📝 3 maddede özetle","summary"],["🧩 Mini test sorusu","quiz"]].forEach(([t,m])=>{
+    const x=document.createElement("button");x.textContent=t;x.onclick=()=>{addMsg("me",t);ask(m)};q.appendChild(x)});
+  b.appendChild(q);openP("coach");
+}
+async function ask(mode,question){
+  const dots=document.createElement("div");dots.className="msg ai dots";dots.innerHTML="<span></span><span></span><span></span>";
+  $("coachBody").appendChild(dots);$("coachBody").scrollTop=1e9;$("coachSend").disabled=true;
+  try{
+    const r=await fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({video:{title:coachVid.title,category:coachVid.cat,desc:coachVid.desc},mode,question})});
+    const j=await r.json();dots.remove();
+    if(!r.ok)addMsg("err",j.error||"Bir hata oluştu.");else addMsg("ai",j.text);
+  }catch{dots.remove();addMsg("err","Sunucuya bağlanılamadı.")}
+  $("coachSend").disabled=false;
+}
+function sendQ(){const t=$("coachIn").value.trim();if(!t||$("coachSend").disabled)return;
+  if(quickScan(t)){addMsg("err","Lütfen saygılı ve videoyla ilgili bir soru sor.");return}
+  $("coachIn").value="";addMsg("me",t);ask("ask",t)}
+$("coachSend").onclick=sendQ;$("coachIn").onkeydown=e=>{if(e.key==="Enter")sendQ()};
+
+/* ---------- Yorumlar ---------- */
+function drawComments(){
+  const b=$("cmBody");b.innerHTML="";const list=COMMENTS[cur.id]||[];
+  if(!list.length){b.innerHTML='<p class="empty">Henüz yorum yok. Konuyla ilgili ilk katkıyı sen yap.</p>';return}
+  list.forEach(c=>{const d=document.createElement("div");d.className="cm";const n=document.createElement("b");n.textContent=c.user;d.append(n,document.createTextNode(c.text));b.appendChild(d)});
+}
+function openComments(v){cur=v;$("cmWarn").textContent="";drawComments();openP("comments")}
+$("cmSend").onclick=async()=>{
+  const t=$("cmIn").value.trim();if(!t)return;
+  $("cmSend").disabled=true;$("cmSend").textContent="Denetleniyor…";$("cmWarn").textContent="";
+  const r=await moderate(t,"comment");
+  $("cmSend").disabled=false;$("cmSend").textContent="Gönder";
+  if(!r.ok){$("cmWarn").textContent="Engellendi: "+r.reason;return}
+  (COMMENTS[cur.id]=COMMENTS[cur.id]||[]).push({user:"Sen",text:t});
+  $("cmIn").value="";drawComments();
+  const c=document.querySelector(`.card[data-id="${cur.id}"] .cnt`);if(c)c.textContent=COMMENTS[cur.id].length;
+};
+
+/* ---------- Video yükleme ---------- */
+CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;$("upCat").appendChild(o)});
+$("upBtn").onclick=()=>{$("upWarn").textContent="";openP("upModal")};
+$("upGo").onclick=async()=>{
+  const file=$("upFile").files[0],url=$("upUrl").value.trim(),title=$("upTitle").value.trim(),desc=$("upDesc").value.trim();
+  const w=$("upWarn");w.textContent="";
+  if(!file&&!url){w.textContent="Bir video dosyası seçin veya bağlantı girin.";return}
+  if(url&&!/^https?:\/\//i.test(url)){w.textContent="Bağlantı http:// veya https:// ile başlamalı.";return}
+  if(!title||!desc){w.textContent="Başlık ve açıklama zorunlu.";return}
+  $("upGo").disabled=true;$("upGo").textContent="Yapay zeka denetliyor…";
+  const r=await moderate(title+"\n"+desc,"video");
+  $("upGo").disabled=false;$("upGo").textContent="Denetle ve yayınla";
+  if(!r.ok){w.textContent="Engellendi: "+r.reason;return}
+  VIDEOS.unshift({id:nextId++,cat:$("upCat").value,title,desc,src:file?URL.createObjectURL(file):url});
+  ["upFile","upUrl","upTitle","upDesc"].forEach(i=>$(i).value="");
+  closeP("upModal");filter="Tümü";buildChips();render();
+};
+
+buildChips();render();
+</script>
+</body>
+</html>
